@@ -164,6 +164,7 @@ export default function Home() {
     setSent({});
     setOrder(null);
     setPlaced([]);
+    window.scrollTo({ top: 0, behavior: "smooth" });
     void run({ mode: "plan", dump, date: prettyDate(), now: toHHMM(now), start, end });
   };
 
@@ -370,7 +371,7 @@ function Dump(p: {
   error: string | null;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   const words = p.dump.trim() ? p.dump.trim().split(/\s+/).length : 0;
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col pb-6">
@@ -469,7 +470,7 @@ function Building() {
     return () => clearInterval(id);
   }, []);
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 top-24 z-10 mx-auto max-w-md">
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute left-1/2 top-16 z-10 w-[min(28rem,92vw)] -translate-x-1/2">
       <div className="card p-6">
         <div className="flex items-center gap-3">
           <p className="serif text-[28px] leading-none">Building your day…</p>
