@@ -6,7 +6,7 @@ Type everything on your mind in one messy message. Today turns it into your actu
 
 Built for [Burn the Chat](https://www.burnthechat.com), Application track. Every screen after the brain dump is written live by the model in [OpenUI](https://openui.com) Lang. It's an interface, not a chat reply.
 
-**Try it:** https://web-production-today.up.railway.app
+**Try it:** https://web-production-78223dfe.up.railway.app
 
 ![The brain dump](docs/home.jpg)
 
