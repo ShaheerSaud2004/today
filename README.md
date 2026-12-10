@@ -14,6 +14,8 @@ Built for [Burn the Chat](https://www.burnthechat.com), Application track. Every
 
 ![A planned day](docs/day.jpg)
 
+The top of the page is a hand-drawn landscape that follows the clock: dawn, midday, golden hour, dusk and night are blended minute by minute. Your day is drawn as the sun's path across it. Each block is a coloured stretch of the arc, and the sun sits at the current time. While a plan is being built the sun sweeps across the sky. When the day reshuffles, the blocks slide to their new places, both on the arc and in the timeline.
+
 - **The 3 that matter.** The three things that make today a win, each one also a block on the timeline. Ticking one ticks the other.
 - **Your day.** A timeline from your start time to your end time:
   - Each block is sized by how long it takes and colored by kind (focus, meeting, errand…).
@@ -29,6 +31,8 @@ Built for [Burn the Chat](https://www.burnthechat.com), Application track. Every
   - A **Here's what moved** card says exactly what changed.
 
 ![After "Running 40 min late"](docs/reshuffled.jpg)
+
+![The same day at night](docs/night.jpg)
 
 - **Comes back tomorrow.** Your day is saved in your browser. The next morning, anything you didn't finish shows up as one-tap chips to add to the new dump.
 

@@ -23,6 +23,9 @@ export type Store = {
   order: string[] | null;
   setOrder: (keys: string[]) => void;
   report: (placed: Placed[]) => void;
+  placed: Placed[];
+  musts: string[];
+  setMusts: (titles: string[]) => void;
 };
 
 export const StoreContext = createContext<Store | null>(null);

@@ -4,8 +4,9 @@ import "@/lib/no-devtools";
 import { Renderer } from "@openuidev/react-lang";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Icon } from "@/components/blocks";
+import { Icon, kindOf } from "@/components/blocks";
 import { library } from "@/lib/library";
+import { ArcCenter, Scene, usePagePaint } from "@/components/sky";
 import { clockText, nowMinutes, StoreContext, toHHMM, todayKey, toMin, type Placed, type Store } from "@/lib/store";
 
 const SAVE = "today-v1";
@@ -53,6 +54,7 @@ export default function Home() {
   const [sent, setSent] = useState<Record<string, boolean>>({});
   const [order, setOrder] = useState<string[] | null>(null);
   const [placed, setPlaced] = useState<Placed[]>([]);
+  const [musts, setMusts] = useState<string[]>([]);
   const [live, setLive] = useState(() => nowMinutes());
   const [manualNow, setManualNow] = useState<number | null>(null);
   const [carry, setCarry] = useState<string[]>([]);
@@ -88,6 +90,7 @@ export default function Home() {
   }, [loaded, streaming, program, dump, start, end, done, sent, order, placed]);
 
   const now = manualNow ?? live;
+  usePagePaint(now);
 
   const store: Store = useMemo(
     () => ({
@@ -100,8 +103,11 @@ export default function Home() {
       order,
       setOrder,
       report: setPlaced,
+      placed,
+      musts,
+      setMusts,
     }),
-    [now, end, done, sent, order],
+    [now, end, done, sent, order, placed, musts],
   );
 
   /* ---------- talking to the planner ---------- */
@@ -158,7 +164,6 @@ export default function Home() {
     setSent({});
     setOrder(null);
     setPlaced([]);
-    setManualNow(null);
     void run({ mode: "plan", dump, date: prettyDate(), now: toHHMM(now), start, end });
   };
 
@@ -205,11 +210,25 @@ export default function Home() {
   };
 
   const hasDay = !!program;
+  const building = streaming && !replanning && !/(^|\n)\s*timeline\s*=/.test(program);
+  const mustSet = new Set(musts);
+  const segs = placed.map((x) => ({ key: x.key, title: x.title, start: x.start, end: x.end, color: kindOf(x.kind).color, done: !!done[x.title], must: mustSet.has(x.title) }));
+  const dayStart = hasDay && placed.length ? placed[0].start : toMin(start);
+  const dayEnd = hasDay && placed.length ? Math.max(...placed.map((x) => x.end)) : Math.max(toMin(start) + 60, toMin(end));
+  const next = placed.find((x) => !done[x.title] && x.end > now);
+
+  // the time comes from the browser, so render only once we're in it
+  if (!loaded) return <div className="min-h-screen" />;
 
   return (
     <StoreContext.Provider value={store}>
       <TopBar hasDay={hasDay} now={now} manual={manualNow !== null} setManualNow={setManualNow} onNew={reset} />
-      <div className="mx-auto flex min-h-[calc(100vh-72px)] w-full max-w-6xl flex-col px-4 pb-40 sm:px-6">
+      <Scene now={now} start={dayStart} end={dayEnd} segs={hasDay ? segs : []} busy={streaming && (building || !!replanning || !hasDay)} height={hasDay ? 380 : 320}>
+        {hasDay && placed.length && !building ? (
+          <ArcCenter start={dayStart} end={dayEnd} now={now} total={placed.length} done={placed.filter((x) => done[x.title]).length} next={next} />
+        ) : null}
+      </Scene>
+      <div className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-40 sm:px-6">
         <AnimatePresence mode="wait">
           {!hasDay ? (
             <motion.main key="home" exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }} className="flex flex-1 flex-col">
@@ -226,22 +245,23 @@ export default function Home() {
                   setCarry((c) => c.filter((x) => x !== t));
                 }}
                 busy={streaming}
+                now={now}
                 onGo={plan}
                 error={error}
               />
             </motion.main>
           ) : (
-            <motion.main key="day" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative pt-4">
-              <div className={replanning ? "pointer-events-none opacity-40 blur-[1px] transition" : "transition"}>
+            <motion.main key="day" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative">
+              <div className={replanning ? "pointer-events-none transition-opacity duration-500 opacity-70" : "transition-opacity duration-500"}>
                 <Renderer response={program} library={library} isStreaming={streaming && !replanning} />
               </div>
-              <AnimatePresence>{replanning ? <Thinking change={replanning} /> : null}</AnimatePresence>
-              <AnimatePresence>{streaming && !replanning && !/(^|\n)\s*timeline\s*=/.test(program) ? <Building /> : null}</AnimatePresence>
+              <AnimatePresence>{building ? <Building /> : null}</AnimatePresence>
             </motion.main>
           )}
         </AnimatePresence>
       </div>
       <AnimatePresence>{hasDay && !streaming ? <Dock onChange={replan} error={error} /> : null}</AnimatePresence>
+      <AnimatePresence>{replanning ? <Thinking change={replanning} /> : null}</AnimatePresence>
       <AnimatePresence>
         {hasDay && error && !replanning ? (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="fixed inset-x-0 bottom-28 z-30 mx-auto w-fit rounded-full bg-[#c2341b] px-4 py-2 text-sm font-semibold text-white shadow-lg">
@@ -273,23 +293,21 @@ function TopBar({ hasDay, now, manual, setManualNow, onNew }: { hasDay: boolean;
     };
   }, [open]);
   return (
-    <header className="sticky top-0 z-40 bg-[#f6f1ea]/75 backdrop-blur-xl">
+    <header className="absolute inset-x-0 top-0 z-40">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
       <div className="flex items-center gap-2.5">
-        <span className="breathe grid size-9 place-items-center rounded-full bg-gradient-to-br from-[#ff6b3d] to-[#ffb347] text-white shadow-[0_6px_16px_-6px_rgb(255_107_61/0.9)]">
-          <Icon name="wb_sunny" className="fill-icon !text-[20px]" />
-        </span>
-        <span className="serif text-[26px] leading-none">Today</span>
+        <Logo />
+        <span className="serif text-[28px] leading-none text-white [text-shadow:0_1px_12px_rgb(0_0_0/0.18)]">Today</span>
       </div>
       <div className="flex items-center gap-2">
-        <span className="hidden text-[13px] font-semibold text-muted sm:block">{date}</span>
+        <span className="hidden text-[13px] font-semibold text-white/90 [text-shadow:0_1px_8px_rgb(0_0_0/0.2)] sm:block">{date}</span>
         <div className="relative">
           <button
             onClick={() => setOpen((o) => !o)}
-            className="relative z-10 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold shadow-sm"
+            className="ghost-btn relative z-10 flex items-center gap-1.5 px-3 py-1.5 text-[13px] backdrop-blur-xl"
             title="Change the time Today plans around"
           >
-            <span className={`size-2 rounded-full ${manual ? "bg-[#e8930c]" : "bg-[#1f8a4c]"}`} />
+            <span className={`size-2 rounded-full ${manual ? "bg-[#ffb020]" : "bg-[#2fd17a]"}`} />
             {clockText(now)}
           </button>
           {open ? <div className="fixed inset-0 z-0" onClick={() => setOpen(false)} /> : null}
@@ -309,7 +327,7 @@ function TopBar({ hasDay, now, manual, setManualNow, onNew }: { hasDay: boolean;
                     const m = toMin(e.target.value);
                     if (!Number.isNaN(m)) setManualNow(m);
                   }}
-                  className="mt-2 w-full rounded-xl bg-[#f6f1ea] px-3 py-2 text-lg font-semibold"
+                  className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--tile)] px-3 py-2 text-lg font-semibold"
                 />
                 <button
                   onClick={() => {
@@ -325,7 +343,7 @@ function TopBar({ hasDay, now, manual, setManualNow, onNew }: { hasDay: boolean;
           </AnimatePresence>
         </div>
         {hasDay ? (
-          <button onClick={onNew} className="ghost-btn flex items-center gap-1 px-3 py-1.5 text-[13px]">
+          <button onClick={onNew} className="ghost-btn flex items-center gap-1 px-3 py-1.5 text-[13px] backdrop-blur-xl">
             <Icon name="edit_note" className="!text-[17px]" /> New dump
           </button>
         ) : null}
@@ -347,6 +365,7 @@ function Dump(p: {
   carry: string[];
   onCarry: (t: string) => void;
   busy: boolean;
+  now: number;
   onGo: () => void;
   error: string | null;
 }) {
@@ -354,20 +373,20 @@ function Dump(p: {
   useEffect(() => ref.current?.focus(), []);
   const words = p.dump.trim() ? p.dump.trim().split(/\s+/).length : 0;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col pb-6">
       <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="kicker text-center">
-        Good {greeting()}
+        Good {greeting(p.now)}
       </motion.p>
-      <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="serif mt-3 text-center text-[54px] leading-[0.98] sm:text-[84px]">
+      <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="serif mt-2 text-center text-[50px] leading-[0.98] sm:text-[76px]">
         Empty your head.
         <br />
-        <span className="bg-gradient-to-r from-[#ff6b3d] to-[#ffb347] bg-clip-text italic text-transparent">Get your day back.</span>
+        <span className="italic text-accent">Get your day back.</span>
       </motion.h1>
-      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mx-auto mt-5 max-w-xl text-center text-[17px] leading-relaxed text-muted">
+      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mx-auto mt-5 max-w-xl text-center text-[17px] leading-relaxed text-soft">
         Type everything on your mind, in any order, typos and all. Today turns it into a plan you can actually follow, and reshuffles it when life happens.
       </motion.p>
 
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="card mt-9 p-2">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="card mt-8 p-2">
         <textarea
           ref={ref}
           value={p.dump}
@@ -378,9 +397,9 @@ function Dump(p: {
           rows={7}
           maxLength={2000}
           placeholder="finish the deck, dentist at 3, call mom it's her birthday, groceries, someone needs to walk the dog…"
-          className="block w-full rounded-[22px] bg-transparent px-5 py-4 text-[18px] leading-relaxed placeholder:text-[#bdb4a8]"
+          className="block w-full rounded-[22px] bg-transparent px-5 py-4 text-[18px] leading-relaxed placeholder:text-muted"
         />
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#f1ebe3] px-3 pt-3 pb-1">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] px-3 pt-3 pb-1">
           <TimeField label="Start" value={p.start} onChange={p.setStart} />
           <TimeField label="Done by" value={p.end} onChange={p.setEnd} />
           {p.dump ? <span className="hidden px-1 text-[12px] font-medium text-muted sm:block">{words} words</span> : null}
@@ -391,16 +410,16 @@ function Dump(p: {
               </>
             ) : (
               <>
-                Build my day <Icon name="arrow_forward" className="!text-[18px]" />
+                Build my day <Icon name="arrow_forward" className="nudge !text-[18px]" />
               </>
             )}
           </button>
         </div>
       </motion.div>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-[12px] text-muted">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-[12px] font-medium text-muted">
         {!p.dump ? (
-          <button onClick={() => p.setDump(EXAMPLE)} className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold text-ink shadow-sm hover:bg-[#fff7f0]">
-            <Icon name="auto_awesome" className="!text-[16px] text-accent" /> Try a messy example
+          <button onClick={() => p.setDump(EXAMPLE)} className="ghost-btn flex items-center gap-1 px-3 py-1.5 text-[13px] backdrop-blur-xl">
+            Try a messy example
           </button>
         ) : null}
         <span>
@@ -413,7 +432,7 @@ function Dump(p: {
           <p className="kicker text-center">Still open from last time · tap to add</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {p.carry.map((t) => (
-              <button key={t} onClick={() => p.onCarry(t)} className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium shadow-sm hover:bg-[#fff7f0]">
+              <button key={t} onClick={() => p.onCarry(t)} className="ghost-btn flex items-center gap-1 px-3 py-1.5 text-[13px] font-medium backdrop-blur-xl">
                 <Icon name="add" className="!text-[16px] text-accent" /> {t}
               </button>
             ))}
@@ -425,16 +444,16 @@ function Dump(p: {
   );
 }
 
-function greeting() {
-  const h = new Date().getHours();
+function greeting(now: number) {
+  const h = now / 60;
   return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
 }
 
 function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
-    <label className="flex items-center gap-2 rounded-full bg-[#f6f1ea] py-1.5 pr-2 pl-3.5 text-[13px] font-semibold text-muted">
+    <label className="flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--tile)] py-1.5 pr-2 pl-3.5 text-[13px] font-semibold text-muted">
       {label}
-      <input type="time" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className="rounded-full bg-white px-2 py-0.5 text-[13px] font-semibold text-ink" />
+      <input type="time" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className="rounded-full bg-[var(--glass-strong)] px-2 py-0.5 text-[13px] font-semibold text-ink" />
     </label>
   );
 }
@@ -450,23 +469,20 @@ function Building() {
     return () => clearInterval(id);
   }, []);
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mx-auto mt-6 max-w-md">
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-0 top-24 z-10 mx-auto max-w-md">
       <div className="card p-6">
         <div className="flex items-center gap-3">
-          <span className="breathe grid size-10 place-items-center rounded-full bg-gradient-to-br from-[#ff6b3d] to-[#ffb347] text-white">
-            <Icon name="wb_sunny" className="fill-icon !text-[22px]" />
-          </span>
-          <p className="serif text-[26px] leading-none">Building your day</p>
+          <p className="serif text-[28px] leading-none">Building your day…</p>
         </div>
         <ul className="mt-5 flex flex-col gap-2.5">
           {STEPS.map((st, k) => (
             <li key={st} className={`flex items-center gap-2.5 text-[14px] transition-opacity ${k <= i ? "opacity-100" : "opacity-30"}`}>
               {k < i ? (
-                <Icon name="check_circle" className="fill-icon !text-[18px] text-[#1f8a4c]" />
+                <Icon name="check_circle" className="fill-icon !text-[18px] text-[#2fb36a]" />
               ) : k === i ? (
-                <span className="mx-[3px] size-3 animate-spin rounded-full border-2 border-[#ffb347]/40 border-t-[#ff6b3d]" />
+                <span className="mx-[3px] size-3 animate-spin rounded-full border-2 border-[var(--line-strong)] border-t-accent" />
               ) : (
-                <span className="mx-[3px] size-3 rounded-full border-2 border-[#e2dbd1]" />
+                <span className="mx-[3px] size-3 rounded-full border-2 border-[var(--line-strong)]" />
               )}
               {st}
             </li>
@@ -482,19 +498,17 @@ function Building() {
 function Thinking({ change }: { change: string }) {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      className="fixed inset-0 z-30 grid place-items-center p-4"
+      initial={{ opacity: 0, y: 30 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 30 }}
+      transition={{ type: "spring", stiffness: 300, damping: 28 }}
+      className="fixed inset-x-0 bottom-5 z-40 mx-auto w-fit max-w-[calc(100%-24px)]"
     >
-      <div className="card-dark flex max-w-md flex-col items-center gap-4 px-8 py-7 text-center">
-        <span className="breathe grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#ff6b3d] to-[#ffb347]">
-          <Icon name="update" className="!text-[30px] text-white" />
-        </span>
-        <div>
-          <p className="serif text-[30px] leading-tight">Reshuffling the rest of your day</p>
-          <p className="mt-1 text-[14px] text-white/60">&ldquo;{change}&rdquo;</p>
-        </div>
+      <div className="card-dark flex items-center gap-3 !rounded-full py-2.5 pr-5 pl-3">
+        <span className="size-5 shrink-0 animate-spin rounded-full border-2 border-white/20 border-t-[#ffb43d]" />
+        <p className="truncate text-[14px]">
+          <b className="font-semibold">Reshuffling the rest of your day</b> <span className="text-white/60">· &ldquo;{change}&rdquo;</span>
+        </p>
       </div>
     </motion.div>
   );
@@ -523,7 +537,7 @@ function Dock({ onChange, error }: { onChange: (c: string) => void; error: strin
               onClick={() => send(c.label)}
               className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-[12.5px] font-medium text-white/85 transition hover:bg-white/[0.16]"
             >
-              <Icon name={c.icon} className="!text-[15px] text-[#ffb347]" /> {c.label}
+              <Icon name={c.icon} className="!text-[15px] text-[#ffb43d]" /> {c.label}
             </button>
           ))}
         </div>
@@ -534,7 +548,7 @@ function Dock({ onChange, error }: { onChange: (c: string) => void; error: strin
           }}
           className="flex items-center gap-2 rounded-full bg-white/[0.07] py-1.5 pr-1.5 pl-4"
         >
-          <Icon name="bolt" className="fill-icon !text-[18px] text-[#ffb347]" />
+          <Icon name="bolt" className="fill-icon !text-[18px] text-[#ffb43d]" />
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -548,5 +562,20 @@ function Dock({ onChange, error }: { onChange: (c: string) => void; error: strin
         </form>
       </div>
     </motion.div>
+  );
+}
+
+/** The mark: a small sun whose rays turn slowly. */
+function Logo() {
+  return (
+    <svg viewBox="0 0 40 40" className="size-9 drop-shadow-[0_2px_6px_rgb(0_0_0/0.15)]" aria-hidden>
+      <g className="rays">
+        {Array.from({ length: 8 }, (_, k) => {
+          const a = (k / 8) * Math.PI * 2;
+          return <line key={k} x1={Math.round(20 + Math.cos(a) * 13)} y1={Math.round(20 + Math.sin(a) * 13)} x2={Math.round(20 + Math.cos(a) * 18)} y2={Math.round(20 + Math.sin(a) * 18)} stroke="#ffcf4d" strokeWidth="3" strokeLinecap="round" />;
+        })}
+      </g>
+      <circle cx="20" cy="20" r="9" fill="#ffcf4d" stroke="#ff9a3d" strokeWidth="2.5" />
+    </svg>
   );
 }
