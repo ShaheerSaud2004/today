@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+:root {
+  --page: #f6f1ea;
+  --ink: #1c1a17;
+  --muted: #8a8279;
+  --accent: #ff6b3d;
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-serif: var(--font-serif-display), "Iowan Old Style", Georgia, serif;
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+}
+
+html { background: var(--page); }
+body {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  background:
+    radial-gradient(1200px 500px at 85% -10%, rgb(255 179 71 / 0.22), transparent 60%),
+    radial-gradient(900px 400px at -10% 0%, rgb(255 107 61 / 0.12), transparent 60%),
+    var(--page);
+  background-attachment: fixed;
+}
+
+@layer components {
+.serif { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; }
+
+.card {
+  position: relative;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(60 40 20 / 0.04), 0 18px 40px -24px rgb(60 40 20 / 0.25);
+}
+.card-dark {
+  border-radius: 28px;
+  background: #1c1a17;
+  color: #f4efe8;
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.5);
+}
+
+.kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.chip { border-radius: 999px; background: #f3eee7; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #5f574d; white-space: nowrap; }
+
+.pill-btn { border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; transition: transform 0.15s, background 0.2s, opacity 0.2s; }
+.pill-btn:hover { background: #000; }
+.pill-btn:active { transform: scale(0.97); }
+.pill-btn:disabled { opacity: 0.35; pointer-events: none; }
+.sun-btn {
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 650;
+  background: linear-gradient(135deg, #ff6b3d, #ff9a3d 60%, #ffb347);
+  box-shadow: 0 10px 24px -10px rgb(255 107 61 / 0.8);
+  transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+}
+.sun-btn:hover { box-shadow: 0 14px 30px -10px rgb(255 107 61 / 0.9); }
+.sun-btn:active { transform: scale(0.97); }
+.sun-btn:disabled { opacity: 0.4; pointer-events: none; box-shadow: none; }
+.ghost-btn { border-radius: 999px; background: #f3eee7; color: var(--ink); font-weight: 600; transition: background 0.2s; }
+.ghost-btn:hover { background: #ebe4da; }
+
+.bubble {
+  position: relative;
+  border-radius: 18px 18px 18px 6px;
+  background: #fff;
+  border: 1px solid #eee7dd;
+  padding: 10px 14px;
+  color: #3d3730;
+}
+
+}
+
+textarea { resize: none; }
+textarea:focus, input:focus { outline: none; }
+
+/* entrance */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, #efe9e1 0%, #f8f4ee 40%, #efe9e1 80%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+.breathe { animation: breathe 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .shimmer, .breathe { animation: none; }
+}
+
+/* Google Material Symbols */
+.icon {
+  font-family: "Material Symbols Rounded";
+  font-weight: 500;
+  font-style: normal;
+  font-size: 1.25em;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
+}
+.fill-icon { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
