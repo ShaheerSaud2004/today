@@ -344,7 +344,7 @@ function TopBar({ hasDay, now, manual, setManualNow, onNew }: { hasDay: boolean;
         </div>
         {hasDay ? (
           <button onClick={onNew} className="ghost-btn flex items-center gap-1 px-3 py-1.5 text-[13px] backdrop-blur-xl">
-            <Icon name="edit_note" className="!text-[17px]" /> New dump
+            New dump
           </button>
         ) : null}
       </div>
@@ -377,7 +377,7 @@ function Dump(p: {
       <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="kicker text-center">
         Good {greeting(p.now)}
       </motion.p>
-      <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="serif mt-2 text-center text-[50px] leading-[0.98] sm:text-[76px]">
+      <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="serif mt-2 text-center text-[46px] leading-[1.02] sm:text-[68px]">
         Empty your head.
         <br />
         <span className="italic text-accent">Get your day back.</span>
@@ -537,7 +537,7 @@ function Dock({ onChange, error }: { onChange: (c: string) => void; error: strin
               onClick={() => send(c.label)}
               className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-[12.5px] font-medium text-white/85 transition hover:bg-white/[0.16]"
             >
-              <Icon name={c.icon} className="!text-[15px] text-[#ffb43d]" /> {c.label}
+              {c.label}
             </button>
           ))}
         </div>

@@ -3,7 +3,6 @@
 import { type ComponentRenderProps } from "@openuidev/react-lang";
 import { animate, AnimatePresence, motion, Reorder, useDragControls, useMotionValue } from "framer-motion";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { safeIcon } from "@/lib/icons";
 import { clock, duration, toMin, useStore, type Placed } from "@/lib/store";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -18,15 +17,16 @@ export const Icon = ({ name, className = "", style }: { name: string; className?
 const cx = (...p: (string | false | null | undefined)[]) => p.filter(Boolean).join(" ");
 
 export const KIND: Record<string, { color: string; soft: string; label: string; icon: string }> = {
-  focus: { color: "#6d5efc", soft: "#efedff", label: "Focus", icon: "psychology" },
-  meeting: { color: "#2f7ff6", soft: "#e8f1ff", label: "Meeting", icon: "groups" },
-  errand: { color: "#e8930c", soft: "#fff3dd", label: "Errand", icon: "shopping_cart" },
-  personal: { color: "#e0457b", soft: "#ffe9f0", label: "Personal", icon: "favorite" },
-  exercise: { color: "#ef5a3c", soft: "#ffebe5", label: "Move", icon: "fitness_center" },
-  meal: { color: "#b98545", soft: "#f8efe3", label: "Meal", icon: "restaurant" },
-  break: { color: "#9b948a", soft: "#f1eee9", label: "Break", icon: "coffee" },
-  admin: { color: "#5b6b82", soft: "#edf0f4", label: "Admin", icon: "mail" },
-  travel: { color: "#109e8f", soft: "#e2f6f3", label: "Travel", icon: "directions_car" },
+  // muted, earthy tones that sit well on the landscape
+  focus: { color: "#3b4a8c", soft: "#e9ebf5", label: "Focus", icon: "psychology" },
+  meeting: { color: "#3f86a8", soft: "#e6f1f6", label: "Meeting", icon: "groups" },
+  errand: { color: "#c9952c", soft: "#f8efdc", label: "Errand", icon: "shopping_cart" },
+  personal: { color: "#c8564f", soft: "#f8e6e4", label: "Personal", icon: "favorite" },
+  exercise: { color: "#e0783a", soft: "#fbeadf", label: "Move", icon: "fitness_center" },
+  meal: { color: "#7f9250", soft: "#eef1e4", label: "Meal", icon: "restaurant" },
+  break: { color: "#a99c8a", soft: "#f2eee8", label: "Break", icon: "coffee" },
+  admin: { color: "#6b6f86", soft: "#eeeef3", label: "Admin", icon: "mail" },
+  travel: { color: "#3f8f80", soft: "#e3f1ee", label: "Travel", icon: "directions_car" },
 };
 export const kindOf = (k: unknown) => KIND[typeof k === "string" ? k : ""] ?? KIND.admin;
 
@@ -130,7 +130,7 @@ export function DayBlock({ props, renderNode }: P<DayProps>) {
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       <header className="flex flex-col items-center pb-3 text-center lg:col-span-12">
         {props.headline ? (
-          <motion.h1 key={props.headline} initial={{ opacity: 0, y: 12, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.6 }} className="serif max-w-4xl text-[44px] leading-[1.0] sm:text-[64px]">
+          <motion.h1 key={props.headline} initial={{ opacity: 0, y: 12, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.6 }} className="serif max-w-4xl text-[40px] leading-[1.04] sm:text-[56px]">
             {props.headline}
           </motion.h1>
         ) : (
@@ -192,12 +192,12 @@ export function MustsBlock({ props }: P<{ items?: Must[] }>) {
                 {i + 1}
               </motion.span>
               <div className="min-w-0 flex-1">
-                <p className="font-semibold leading-snug">
+                <p className="text-[16px] font-semibold leading-snug tracking-[-0.01em]">
                   <Strike on={on}>{t}</Strike>
                 </p>
                 {m.why ? <p className="mt-0.5 text-[13px] leading-snug text-muted">{m.why}</p> : null}
               </div>
-              <Check on={on} onClick={() => s.toggleDone(t)} color="#f2582a" label={`Mark ${t} done`} />
+              <Check on={on} onClick={() => s.toggleDone(t)} color="var(--accent)" label={`Mark ${t} done`} />
             </motion.li>
           );
         })}
@@ -292,13 +292,9 @@ export function TimelineBlock({ props }: P<{ blocks?: Block[] }>) {
             </p>
           ) : null}
         </div>
-        <div className="flex gap-2 text-[12px] font-semibold">
-          <span className="chip">{rows.length} blocks</span>
-          {free >= 15 ? <span className="chip">{duration(free)} free</span> : null}
-          <span className="chip !border-transparent !bg-ink !text-[var(--ink-inverse)]">
-            {done}/{rows.length} done
-          </span>
-        </div>
+        <p className="text-[13px] text-muted">
+          {rows.length} blocks{free >= 15 ? ` · ${duration(free)} free` : ""} · <b className="font-semibold text-ink">{done} done</b>
+        </p>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--line)]">
         <motion.div className="h-full rounded-full bg-ink" transition={{ type: "spring", stiffness: 120, damping: 20 }} animate={{ width: `${rows.length ? (done / rows.length) * 100 : 0}%` }} />
@@ -313,7 +309,7 @@ export function TimelineBlock({ props }: P<{ blocks?: Block[] }>) {
       </Reorder.Group>
       {rows.length > 1 ? (
         <p className="mt-3 flex items-center gap-1.5 text-[12px] text-muted">
-          <Icon name="drag_indicator" className="!text-[16px]" /> Drag a block to move it. Pinned blocks keep their time.
+          Drag a block by its handle to move it. Pinned blocks keep their time.
         </p>
       ) : null}
     </section>
@@ -379,7 +375,7 @@ function TimelineRow({ row: r, index }: { row: Row; index: number }) {
         </div>
       ) : null}
       <div className="flex gap-3 py-1">
-        <div className="w-14 shrink-0 pt-2 text-right text-[13px] font-semibold text-muted">
+        <div className="w-16 shrink-0 pt-2.5 text-right text-[13px] font-medium text-muted">
           <Clock min={shown} />
         </div>
         <motion.div
@@ -389,20 +385,16 @@ function TimelineRow({ row: r, index }: { row: Row; index: number }) {
           transition={{ type: "spring", stiffness: 220, damping: 28 }}
         >
           <motion.span className="absolute inset-y-0 left-0 w-1 origin-top" style={{ background: k.color }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.15, duration: 0.4 }} />
-          <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in srgb, ${k.color} 16%, transparent)`, color: k.color }}>
-            <Icon name={safeIcon(r.icon, k.icon)} className="!text-[20px]" />
-          </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold leading-snug">
+            <p className="text-[16px] font-semibold leading-snug tracking-[-0.01em]">
               <Strike on={on}>{r.title}</Strike>
             </p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] font-medium" style={{ color: k.color }}>
-              <span>{k.label}</span>
-              <span className="opacity-50">·</span>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted">
+              <span className="font-semibold" style={{ color: k.color }}>{k.label}</span>
               <span>{duration(mins)}</span>
               {r.fixed ? (
                 <span className="flex items-center gap-0.5">
-                  <Icon name="push_pin" className="fill-icon !text-[13px]" /> Pinned
+                  · pinned
                 </span>
               ) : null}
             </p>
@@ -484,8 +476,8 @@ function HandOff({ d }: { d: Hand }) {
           </p>
         </div>
         {sent ? (
-          <span className="flex items-center gap-1 text-[12px] font-semibold text-[#2fb36a]">
-            <Icon name="check_circle" className="fill-icon !text-[16px]" /> Handed off
+          <span className="text-[12.5px] font-semibold text-[#3f8f60]">
+            Handed off ✓
           </span>
         ) : null}
       </div>
@@ -494,7 +486,7 @@ function HandOff({ d }: { d: Hand }) {
           <p className="bubble mt-3 text-[14px] leading-relaxed">{d.message}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={href} onClick={() => s.toggleSent(task)} className="pill-btn flex items-center gap-1.5 px-3.5 py-2 text-[13px]">
-              <Icon name={email ? "mail" : "sms"} className="!text-[16px]" /> Send {email ? "email" : "text"}
+              Send {email ? "email" : "text"}
             </a>
             <button
               onClick={() => {
@@ -504,7 +496,7 @@ function HandOff({ d }: { d: Hand }) {
               }}
               className="ghost-btn flex items-center gap-1.5 px-3.5 py-2 text-[13px]"
             >
-              <Icon name={copied ? "check" : "content_copy"} className="!text-[16px]" /> {copied ? "Copied" : "Copy"}
+              {copied ? "Copied" : "Copy"}
             </button>
             <button onClick={() => s.toggleSent(task)} className="ghost-btn px-3.5 py-2 text-[13px]">
               Mark as sent
@@ -531,7 +523,6 @@ export function ParkedBlock({ props }: P<{ items?: { task?: string; when?: strin
       <ul className="mt-4 flex flex-col gap-2">
         {items.map((p, i) => (
           <motion.li key={p.task} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06 }} className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--tile)] px-3 py-2.5">
-            <Icon name="event_upcoming" className="!text-[19px] text-muted" />
             <span className="flex-1 text-[14px] font-medium">{p.task}</span>
             {p.when ? <span className="chip">{p.when}</span> : null}
           </motion.li>
@@ -568,7 +559,7 @@ export function ChangesBlock({ props }: P<{ items?: { kind?: string; text?: stri
               transition={{ delay: i * 0.08 }}
               className="flex items-start gap-2.5 rounded-xl bg-white/[0.06] px-3 py-2.5 text-[14px] leading-snug"
             >
-              <Icon name={k.icon} className="fill-icon mt-px !text-[18px]" style={{ color: k.color }} />
+              <span className="mt-[7px] size-2 shrink-0 rounded-full" style={{ background: k.color }} />
               <span style={{ color: "#f4efe8" }}>{c.text}</span>
             </motion.li>
           );
